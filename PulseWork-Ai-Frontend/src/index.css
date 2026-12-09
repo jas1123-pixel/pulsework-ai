@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #f5f7f4;
+  --color-ink-deep: #ffffff;
+  --color-ink-soft: #edf2ed;
+  --color-mist: #1c3028;
+  --color-brand: #34745a;
+  --color-brand-soft: #e5f1e9;
+  --font-sans: "Geist Variable", "Segoe UI", sans-serif;
+}
+
+:root {
+  font-family: "Geist Variable", "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color: #1c3028;
+  background: #f5f7f4;
+  font-optical-sizing: auto;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: #f5f7f4;
+  color: #1c3028;
+  font-family: "Geist Variable", "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  color: #fff;
+  background: #34745a;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(52 116 90 / 38%);
+  outline-offset: 3px;
+}
+
+.surface-card {
+  border: 1px solid #e5ebe5;
+  background: #fff;
+  box-shadow: 0 12px 35px rgb(34 56 43 / 5%);
+}
+
+.workspace-sidebar {
+  border-color: #e6ebe5;
+  background: #fff;
+}
+
+.workspace-link {
+  color: #718078;
+}
+
+.workspace-link:hover {
+  color: #244b39;
+  background: #f1f6f1;
+}
+
+.workspace-link[aria-current="page"] {
+  color: #285d43;
+  background: #eaf3ec;
+}
+
+.auth-brand-panel {
+  color: #f8fbf8;
+  background:
+    radial-gradient(ellipse at 86% 20%, rgb(111 161 121 / 22%), transparent 36%),
+    radial-gradient(ellipse at 12% 90%, rgb(103 143 96 / 20%), transparent 34%),
+    linear-gradient(145deg, #193c30, #244c3b 58%, #315a43);
+}
+
+.auth-brand-panel .text-mist,
+.auth-brand-panel a {
+  color: #f8fbf8;
+}
+
+.auth-brand-panel .text-mist\/80 {
+  color: rgb(248 251 248 / 82%);
+}
+
+.auth-brand-panel .text-mist\/50 {
+  color: rgb(248 251 248 / 56%);
+}
+
+.auth-brand-panel .border-mist\/15 {
+  border-color: rgb(248 251 248 / 20%);
+}
+
+.auth-brand-panel .bg-mist\/10 {
+  background: rgb(248 251 248 / 12%);
+}
+
+.landing-grid {
+  background-image: radial-gradient(#ced9cf 0.7px, transparent 0.7px);
+  background-size: 19px 19px;
+}
+
+.dashboard-preview {
+  box-shadow: 0 35px 100px rgb(23 53 38 / 19%), 0 5px 16px rgb(23 53 38 / 8%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
