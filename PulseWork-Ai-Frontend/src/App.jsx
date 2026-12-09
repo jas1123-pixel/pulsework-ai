@@ -56,8 +56,8 @@ function App() {
           <Route path="/settings" element={<ProtectedPage><Settings /></ProtectedPage>} />
           <Route path="/admin/users" element={<ProtectedPage adminOnly><AdminUsers /></ProtectedPage>} />
           <Route path="/admin/employees" element={<ProtectedPage adminOnly><EmployeeManagement /></ProtectedPage>} />
-          <Route path="/admin/audit-logs" element={<ProtectedPage adminOnly><ActivityLogs key="audit" category="audit" /></ProtectedPage>} />
-          <Route path="/admin/task-logs" element={<ProtectedPage adminOnly><ActivityLogs key="task" category="task" /></ProtectedPage>} />
+          <Route path="/admin/audit-logs" element={<ProtectedPage adminOnly><ActivityLogs key="auth" defaultCategory="auth" /></ProtectedPage>} />
+          <Route path="/admin/task-logs" element={<ProtectedPage adminOnly><ActivityLogs key="task" defaultCategory="task" /></ProtectedPage>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

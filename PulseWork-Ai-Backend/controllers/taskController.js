@@ -167,14 +167,27 @@ export async function createTask(req, res) {
       createdBy: req.user.id,
     });
     await task.populate({ path: "assignedTo", select: "name department designation role status" });
+    const io = req.app?.get("io");
     if (employee.userId) {
       await createNotification({
         userId: employee.userId,
         taskId: task._id,
         type: "task_assigned",
         message: `You were assigned "${task.title}".`,
-        io: req.app.get("io"),
+        io,
       }).catch((error) => console.error("Could not create task assignment notification:", error.message));
+      if (io) {
+        io.to(`user:${employee.userId}`).emit("task:created", {
+          task: typeof task.toJSON === "function" ? task.toJSON() : task,
+          assignedBy: req.user.role === "admin" ? "ADMIN" : "Member",
+        });
+      }
+    }
+    if (io) {
+      io.to("role:admin").emit("task:created", {
+        task: typeof task.toJSON === "function" ? task.toJSON() : task,
+        assignedBy: req.user.role === "admin" ? "ADMIN" : "Member",
+      });
     }
     await recordActivity(req, {
       category: "task",
@@ -247,7 +260,15 @@ export async function updateTask(req, res) {
       await Team.updateOne({ _id: task.teamId }, { $addToSet: { members: assignedEmployee.userId } });
     }
   }
-  await updatedTask.populate({ path: "assignedTo", select: "name department designation role status" });
+  await updatedTask.populate({ path: "assignedTo", select: "name department designation role status userId" });
+  const io = req.app?.get("io");
+  if (io) {
+    const payload = { task: typeof updatedTask.toJSON === "function" ? updatedTask.toJSON() : updatedTask };
+    io.to("role:admin").emit("task:updated", payload);
+    if (updatedTask.assignedTo?.userId) {
+      io.to(`user:${updatedTask.assignedTo.userId}`).emit("task:updated", payload);
+    }
+  }
   await recordActivity(req, {
     category: "task",
     action: updates.status && Object.keys(updates).length === 1 ? "TASK_STATUS_UPDATED" : "TASK_UPDATED",
@@ -278,7 +299,18 @@ export async function deleteTask(req, res) {
   if (task.imagePublicId) {
     await deleteCloudinaryAsset(task.imagePublicId, task.imageResourceType || "image");
   }
+  const assignedEmp = task.assignedTo
+    ? await Employee.findById(task.assignedTo).select("userId").catch(() => null)
+    : null;
   await task.deleteOne();
+  const io = req.app?.get("io");
+  if (io) {
+    const payload = { id: String(task._id) };
+    io.to("role:admin").emit("task:deleted", payload);
+    if (assignedEmp?.userId) {
+      io.to(`user:${assignedEmp.userId}`).emit("task:deleted", payload);
+    }
+  }
   await recordActivity(req, {
     category: "task",
     action: "TASK_DELETED",

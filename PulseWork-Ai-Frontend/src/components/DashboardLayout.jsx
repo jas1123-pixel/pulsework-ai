@@ -1,11 +1,11 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, PlusCircle, LogOut, BriefcaseBusiness, Sparkles, ListTodo, Bell, Settings, ShieldAlert, ClipboardList } from "lucide-react";
-import { useState } from "react";
+import { LayoutDashboard, PlusCircle, LogOut, BriefcaseBusiness, Sparkles, ListTodo, Bell, Settings, ShieldAlert, ClipboardList, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import Logo from "@/components/Logo";
 import ProfilePhoto from "@/components/ProfilePhoto";
 import { heading } from "@/theme";
 import { apiRequest, clearSession, getSession } from "@/data/api";
-import { disconnectSocket } from "@/data/socket";
+import { connectSocket, disconnectSocket } from "@/data/socket";
 
 const userLinks = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -37,9 +37,64 @@ function DashboardLayout({ title, subtitle, children }) {
   const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [taskPopup, setTaskPopup] = useState(null);
   const session = getSession();
   const user = session?.user || {};
   const visibleLinks = session?.user?.role === "admin" ? adminLinks : userLinks;
+
+  const seenTaskIdsRef = useRef(null);
+
+  useEffect(() => {
+    const socket = connectSocket();
+    let timerId;
+    const showPopup = (task, assignedBy = "ADMIN") => {
+      setTaskPopup({
+        id: task?.id,
+        title: task?.title || "New Task",
+        assignedBy,
+      });
+      if (timerId) clearTimeout(timerId);
+      timerId = setTimeout(() => setTaskPopup(null), 12000);
+    };
+
+    const onTaskCreated = ({ task, assignedBy }) => {
+      if (session?.user?.role === "admin") return;
+      if (task?.id && seenTaskIdsRef.current) seenTaskIdsRef.current.add(task.id);
+      showPopup(task, assignedBy || "ADMIN");
+    };
+    socket.on("task:created", onTaskCreated);
+
+    let active = true;
+    let pollId;
+    if (session?.user?.role !== "admin") {
+      const checkNewTasks = () => {
+        apiRequest("/tasks?scope=mine")
+          .then(({ tasks }) => {
+            if (!active || !Array.isArray(tasks)) return;
+            if (!seenTaskIdsRef.current) {
+              seenTaskIdsRef.current = new Set(tasks.map((t) => t.id));
+              return;
+            }
+            const newest = tasks.find((t) => t.id && !seenTaskIdsRef.current.has(t.id));
+            for (const t of tasks) {
+              if (t.id) seenTaskIdsRef.current.add(t.id);
+            }
+            if (newest) showPopup(newest, "ADMIN");
+          })
+          .catch(() => {});
+      };
+      checkNewTasks();
+      pollId = setInterval(checkNewTasks, 4000);
+    }
+
+    return () => {
+      active = false;
+      socket.off("task:created", onTaskCreated);
+      if (timerId) clearTimeout(timerId);
+      if (pollId) clearInterval(pollId);
+    };
+  }, [session?.user?.role]);
+
   const logOut = async () => {
     setLogoutError("");
     setLoggingOut(true);
@@ -130,6 +185,38 @@ function DashboardLayout({ title, subtitle, children }) {
           {children}
         </main>
       </div>
+
+      {taskPopup && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 w-80 rounded-2xl border border-brand/30 bg-ink p-4 shadow-2xl"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setTaskPopup(null);
+                navigate("/tasks/view");
+              }}
+              className="flex-1 text-left"
+            >
+              <p className={`text-sm font-semibold ${heading}`}>New task assigned to you</p>
+              <p className="mt-0.5 text-xs font-medium text-brand">by {taskPopup.assignedBy}</p>
+              <p className="mt-1 truncate text-xs text-mist/70">{taskPopup.title}</p>
+              <p className="mt-2 text-xs font-semibold text-mist underline">Click to view the details</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTaskPopup(null)}
+              aria-label="Dismiss task notification"
+              className="rounded-lg p-1 text-mist/50 hover:bg-mist/10 hover:text-mist"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

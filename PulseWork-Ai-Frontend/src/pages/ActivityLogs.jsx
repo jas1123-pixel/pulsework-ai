@@ -1,23 +1,29 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { apiRequest } from "@/data/api";
-import { connectSocket } from "@/data/socket";
 import { card, heading } from "@/theme";
 
-function ActivityLogs({ category = "audit" }) {
+const tabs = [
+  { id: "auth", label: "Login / Logout Logs" },
+  { id: "task", label: "Task Logs" },
+];
+
+function ActivityLogs({ defaultCategory = "auth" }) {
+  const [activeTab, setActiveTab] = useState(defaultCategory);
   const [activities, setActivities] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedTab, setLoadedTab] = useState("");
   const [error, setError] = useState("");
 
-  const isTaskLogs = category === "task";
+  const loading = loadedTab !== activeTab;
+  const isTaskLogs = activeTab === "task";
   const title = isTaskLogs ? "Task Logs" : "Audit Logs";
   const subtitle = isTaskLogs
-    ? "Track task creations, updates, status changes, and deletions."
-    : "Track logins, logouts, registrations, and employee/user changes.";
+    ? "Track task creations, updates, status changes, and deletions with timestamps."
+    : "Track who logged in or logged out with timestamp, device, and location.";
 
   useEffect(() => {
     let active = true;
-    apiRequest(`/activity?category=${category}`)
+    apiRequest(`/activity?category=${activeTab}`)
       .then((data) => {
         if (active) {
           setActivities(data.activities || []);
@@ -28,39 +34,46 @@ function ActivityLogs({ category = "audit" }) {
         if (active) setError(err.message);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedTab(activeTab);
       });
-
-    const socket = connectSocket();
-    const onCreated = (activity) => {
-      if (activity.category === category) {
-        setActivities((current) => [activity, ...current.filter((item) => item._id !== activity._id)]);
-      }
-    };
-    socket.on("activity:created", onCreated);
-
-    return () => {
-      active = false;
-      socket.off("activity:created", onCreated);
-    };
-  }, [category]);
+    return () => { active = false; };
+  }, [activeTab]);
 
   return (
     <DashboardLayout title={title} subtitle={subtitle}>
       <section className={`${card} p-6`}>
+        <div className="mb-5 flex flex-wrap gap-2 border-b border-mist/10 pb-4" role="tablist" aria-label="Log categories">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                activeTab === tab.id ? "bg-mist text-ink" : "bg-mist/5 text-mist/65 hover:bg-mist/10 hover:text-mist"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         {error && <p role="alert" className="mb-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
         {loading ? (
-          <p className="py-10 text-center text-mist/50">Loading {title.toLowerCase()}...</p>
+          <p className="py-10 text-center text-mist/50">Loading {isTaskLogs ? "task logs" : "login / logout logs"}...</p>
         ) : activities.length === 0 ? (
-          <p className="py-10 text-center text-mist/50">No {title.toLowerCase()} recorded yet.</p>
+          <p className="py-10 text-center text-mist/50">No {isTaskLogs ? "task logs" : "login / logout logs"} recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-mist/10 text-xs uppercase text-mist/50">
-                  <th className="py-3 pr-4">Time</th>
-                  <th className="py-3 pr-4">Actor</th>
+                  <th className="py-3 pr-4">Timestamp</th>
+                  <th className="py-3 pr-4">User</th>
                   <th className="py-3 pr-4">Action</th>
+                  {!isTaskLogs && <th className="py-3 pr-4">Device</th>}
+                  {!isTaskLogs && <th className="py-3 pr-4">Location (Optional)</th>}
                   <th className="py-3">Details</th>
                 </tr>
               </thead>
@@ -79,6 +92,16 @@ function ActivityLogs({ category = "audit" }) {
                         {item.action}
                       </span>
                     </td>
+                    {!isTaskLogs && (
+                      <td className="whitespace-nowrap py-3 pr-4 text-xs text-mist/75">
+                        {item.device || "Unknown device"}
+                      </td>
+                    )}
+                    {!isTaskLogs && (
+                      <td className="whitespace-nowrap py-3 pr-4 text-xs text-mist/60">
+                        {item.location || "—"}
+                      </td>
+                    )}
                     <td className="py-3 text-mist/80">{item.description}</td>
                   </tr>
                 ))}

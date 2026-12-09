@@ -10,10 +10,15 @@ function NotificationCenter() {
 
   useEffect(() => {
     let active = true;
-    apiRequest("/notifications")
-      .then(({ notifications: results }) => { if (active) setNotifications(results); })
-      .catch((requestError) => { if (active) setError(requestError.message); })
-      .finally(() => { if (active) setLoading(false); });
+    const loadNotifications = () => {
+      apiRequest("/notifications")
+        .then(({ notifications: results }) => { if (active) setNotifications(results); })
+        .catch((requestError) => { if (active) setError(requestError.message); })
+        .finally(() => { if (active) setLoading(false); });
+    };
+
+    loadNotifications();
+    const intervalId = setInterval(loadNotifications, 4000);
 
     const socket = connectSocket();
     const onCreated = (notification) => {
@@ -33,6 +38,7 @@ function NotificationCenter() {
 
     return () => {
       active = false;
+      clearInterval(intervalId);
       socket.off("notification:created", onCreated);
       socket.off("notification:read", onRead);
     };

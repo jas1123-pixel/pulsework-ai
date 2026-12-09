@@ -9,6 +9,7 @@ import FormField from "@/components/FormField";
 import IconInput from "@/components/IconInput";
 import { btn } from "@/theme";
 import { apiRequest, saveSession } from "@/data/api";
+import { reconnectSocket } from "@/data/socket";
 
 // 1. Rules
 const schema = z.object({
@@ -33,6 +34,7 @@ function Login() {
         body: JSON.stringify(data),
       });
       saveSession(session);
+      reconnectSocket();
       navigate("/dashboard");
     } catch (error) {
       setApiError(error.message);

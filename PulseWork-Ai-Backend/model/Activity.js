@@ -62,6 +62,14 @@ const activitySchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    device: {
+      type: String,
+      default: "",
+    },
+    location: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true }
 );
