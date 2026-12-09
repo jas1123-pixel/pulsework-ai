@@ -1,5 +1,6 @@
 const defaultApiUrl = `${window.location.protocol}//${window.location.hostname}:5050/api`;
-export const API_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, "");
+const configuredApiUrl = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/+$/, "");
+export const API_URL = /\/api$/i.test(configuredApiUrl) ? configuredApiUrl : `${configuredApiUrl}/api`;
 const SESSION_KEY = "pulsework-session";
 
 export const getApiUrl = (path) => `${API_URL}${path}`;
