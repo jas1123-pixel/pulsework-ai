@@ -38,8 +38,8 @@ Set values in `.env`:
 | `MONGODB_TEST_URI` | Optional isolated test DB; database name must end in `_test` |
 | `JWT_SECRET` | Random secret of at least 32 characters |
 | `BCRYPT_COST` | bcrypt work factor; defaults to 12 and is clamped to at least 10 |
-| `COOKIE_SAMESITE` | `strict`, `lax`, or `none`; defaults to `strict` |
-| `CORS_ORIGINS` | Comma-separated allowed frontend origins |
+| `COOKIE_SAMESITE` | `strict`, `lax`, or `none`; defaults to `strict` outside production and `none` in production. For separate frontend/backend domains, use `none` with `NODE_ENV=production` so cookies are `Secure`. |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins; include the exact deployed frontend origin for credentialed requests |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |

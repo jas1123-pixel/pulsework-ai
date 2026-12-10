@@ -1,6 +1,7 @@
 const cookieSettings = {
   secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.COOKIE_SAMESITE || "strict",
+  sameSite: process.env.COOKIE_SAMESITE
+    || (process.env.NODE_ENV === "production" ? "none" : "strict"),
   path: "/",
   maxAge: 15 * 60 * 1000,
 };

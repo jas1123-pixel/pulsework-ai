@@ -585,11 +585,13 @@ test("register sets auth and readable CSRF cookies without returning a token", a
     }));
     assert.equal(response.status, 201);
     const body = await response.json();
-    assert.deepEqual(Object.keys(body), ["user"]);
+    assert.deepEqual(Object.keys(body), ["user", "csrfToken"]);
 
     const setCookies = response.headers.getSetCookie();
     assert.ok(setCookies.some((value) => value.startsWith("token=") && /HttpOnly/i.test(value)));
-    assert.ok(setCookies.some((value) => value.startsWith("csrfToken=") && !/HttpOnly/i.test(value)));
+    const csrfCookie = setCookies.find((value) => value.startsWith("csrfToken="));
+    assert.ok(csrfCookie && !/HttpOnly/i.test(csrfCookie));
+    assert.equal(body.csrfToken, csrfCookie.match(/^csrfToken=([^;]+)/)[1]);
   } finally {
     User.exists = originalExists;
     User.create = originalCreate;
@@ -616,7 +618,7 @@ test("login sets auth and CSRF cookies without returning a token; logout clears 
     const loginResponse = await call("/api/auth/login", json({ email: mockUser.email, password: "StrongPass123" }));
     assert.equal(loginResponse.status, 200);
     const loginBody = await loginResponse.json();
-    assert.deepEqual(Object.keys(loginBody), ["user"]);
+    assert.deepEqual(Object.keys(loginBody), ["user", "csrfToken"]);
     assert.equal("token" in loginBody, false);
 
     const setCookies = loginResponse.headers.getSetCookie();
@@ -629,6 +631,7 @@ test("login sets auth and CSRF cookies without returning a token; logout clears 
     assert.ok(csrfCookie);
     const authToken = authCookie.match(/^token=([^;]+)/)[1];
     const csrfValue = csrfCookie.match(/^csrfToken=([^;]+)/)[1];
+    assert.equal(loginBody.csrfToken, csrfValue);
 
     const logoutResponse = await call("/api/auth/logout", {
       method: "POST",

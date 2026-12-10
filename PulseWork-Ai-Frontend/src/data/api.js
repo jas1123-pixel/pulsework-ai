@@ -13,7 +13,7 @@ export function getSession() {
     const session = JSON.parse(saved);
     if (!session?.user) return null;
     if (session.token) {
-      const cleanSession = { user: session.user };
+      const cleanSession = { user: session.user, csrfToken: session.csrfToken };
       localStorage.setItem(SESSION_KEY, JSON.stringify(cleanSession));
       return cleanSession;
     }
@@ -25,7 +25,13 @@ export function getSession() {
 }
 
 export function saveSession(session) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ user: session.user }));
+  localStorage.setItem(
+    SESSION_KEY,
+    JSON.stringify({
+      user: session.user,
+      csrfToken: session.csrfToken,
+    })
+  );
 }
 
 export function clearSession() {
@@ -40,8 +46,11 @@ export async function apiRequest(path, { auth = true, ...options } = {}) {
 
   const method = (options.method || "GET").toUpperCase();
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-    const csrfCookie = document.cookie.split("; ").find((cookie) => cookie.startsWith("csrfToken="));
-    if (csrfCookie) headers.set("x-csrf-token", csrfCookie.slice("csrfToken=".length));
+    const session = getSession();
+
+    if (session?.csrfToken) {
+      headers.set("x-csrf-token", session.csrfToken);
+    }
   }
 
   let response;
