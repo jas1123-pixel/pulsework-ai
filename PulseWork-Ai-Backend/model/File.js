@@ -11,6 +11,9 @@ const fileSchema = new mongoose.Schema(
     resourceType: { type: String },
     url: { type: String },
     uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    tenantId: { type: String, index: true },
+    ragIndexed: { type: Boolean, default: false },
+    chunkCount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

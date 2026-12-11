@@ -13,6 +13,8 @@ import uploadRouter from "./routes/uploadRouter.js";
 import aiRouter from "./routes/aiRouter.js";
 import notificationRouter from "./routes/notificationRouter.js";
 import activityRouter from "./routes/activityRouter.js";
+import filesRouter from "./routes/filesRouter.js";
+import documentQaRouter from "./routes/documentQaRouter.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 import { getAIProviderStatus } from "./services/aiProvider.js";
 
@@ -53,6 +55,8 @@ app.use("/api/uploads", uploadRouter);
 app.use("/api/ai", aiRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/activity", activityRouter);
+app.use("/api/files", filesRouter);
+app.use("/api/document-qa", documentQaRouter);
 
 app.use(notFound);
 app.use(errorHandler);
