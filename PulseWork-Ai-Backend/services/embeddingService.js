@@ -16,13 +16,14 @@ export function getEmbeddingDimension() {
 }
 
 async function embedWithGemini(text) {
-  const model = process.env.GEMINI_EMBEDDING_MODEL || "text-embedding-004";
+  const model = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:embedContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`;
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       content: { parts: [{ text }] },
+      outputDimensionality: 768,
     }),
   });
 
