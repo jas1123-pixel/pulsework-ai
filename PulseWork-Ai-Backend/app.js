@@ -18,6 +18,7 @@ import { getAIProviderStatus } from "./services/aiProvider.js";
 
 const app = express();
 
+app.set("trust proxy", 1);
 app.use(helmetConfig);
 app.use(corsConfig);
 app.use(express.json({ limit: "10kb" })); // reject huge request bodies

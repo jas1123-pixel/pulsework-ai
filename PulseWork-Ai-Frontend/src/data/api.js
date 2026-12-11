@@ -1,6 +1,27 @@
-const defaultApiUrl = `${window.location.protocol}//${window.location.hostname}:5050/api`;
-const configuredApiUrl = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/+$/, "");
-export const API_URL = /\/api$/i.test(configuredApiUrl) ? configuredApiUrl : `${configuredApiUrl}/api`;
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+export function resolveApiUrl(configuredUrl, loc = window.location, isDev = import.meta.env.DEV) {
+  const defaultApiUrl = `${loc.protocol}//${loc.hostname}:5050/api`;
+  const rawUrl = (configuredUrl || defaultApiUrl).replace(/\/+$/, "");
+  const normalizedUrl = /\/api$/i.test(rawUrl) ? rawUrl : `${rawUrl}/api`;
+
+  try {
+    const parsed = new URL(normalizedUrl);
+    if (isDev && LOOPBACK_HOSTS.has(parsed.hostname) && (parsed.port || "80") === "5050") {
+      return "/api";
+    }
+    if (LOOPBACK_HOSTS.has(loc.hostname) && LOOPBACK_HOSTS.has(parsed.hostname)) {
+      parsed.hostname = loc.hostname;
+      return parsed.toString().replace(/\/+$/, "");
+    }
+  } catch {
+    // Keep relative or non-standard URLs as-is.
+  }
+
+  return normalizedUrl;
+}
+
+export const API_URL = resolveApiUrl(import.meta.env.VITE_API_URL);
 const SESSION_KEY = "pulsework-session";
 
 export const getApiUrl = (path) => `${API_URL}${path}`;
