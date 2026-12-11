@@ -68,7 +68,7 @@ export async function upsertDocumentChunks({ documentId, tenantId, filename, chu
 
   const batchSize = 100;
   for (let i = 0; i < records.length; i += batchSize) {
-    await index.upsert(records.slice(i, i + batchSize));
+    await index.upsert({ records: records.slice(i, i + batchSize) });
   }
   return records.length;
 }
