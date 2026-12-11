@@ -69,7 +69,7 @@ export async function uploadDocument(req, res) {
       await File.deleteOne({ _id: file.id }).catch(() => {});
     }
     await deleteCloudinaryAsset(uploaded.public_id, uploaded.resource_type).catch(() => {});
-    throw error;
+    return res.status(502).json({ message: error.message || "Could not process and index PDF." });
   }
 }
 
@@ -128,6 +128,10 @@ export async function askDocumentQuestion(req, res) {
     }
   }
 
-  const result = await answerDocumentQuestion({ question, tenantId, documentId });
-  res.json(result);
+  try {
+    const result = await answerDocumentQuestion({ question, tenantId, documentId });
+    res.json(result);
+  } catch (error) {
+    return res.status(502).json({ message: error.message || "Could not answer document question." });
+  }
 }
